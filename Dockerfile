@@ -9,7 +9,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libopus0 \
         libopus-dev \
         ca-certificates \
-        git \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
