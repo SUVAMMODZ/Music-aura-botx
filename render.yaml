@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: telegram-vc-player-bot
+    name: telegram-vc-bot
     env: docker
     plan: free
     dockerfilePath: ./Dockerfile
