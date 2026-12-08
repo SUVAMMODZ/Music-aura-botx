@@ -4,7 +4,6 @@ import logging
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-# ---------- Load .env ----------
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -29,7 +28,7 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 SESSION_STRING = os.environ.get("SESSION_STRING", "")
 
 if not all([API_ID, API_HASH, BOT_TOKEN, SESSION_STRING]):
-    raise RuntimeError("❌ API_ID, API_HASH, BOT_TOKEN, SESSION_STRING environment variables set karein!")
+    raise RuntimeError("❌ API_ID, API_HASH, BOT_TOKEN, SESSION_STRING set karein!")
 
 DOWNLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "downloads")
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
@@ -53,13 +52,11 @@ user = Client(
 
 call = PyTgCalls(user)
 
-# chat_id -> file_path (cleanup ke liye)
 playing_files: dict = {}
 
 
 # ---------- Helpers ----------
 async def resolve_chat_id(link_or_id: str) -> int:
-    """Link/username/ID se numeric chat_id nikalta hai (assistant ke through)."""
     link_or_id = link_or_id.strip()
     if link_or_id.startswith(("https://t.me/", "t.me/", "@")):
         try:
@@ -68,7 +65,7 @@ async def resolve_chat_id(link_or_id: str) -> int:
             raise ValueError(
                 f"Chat resolve nahi hui: {e}\n"
                 "👉 Assistant account us group/channel ka member hai? "
-                "Aur link public username wala hona chahiye (private +invite link support nahi hai)."
+                "Aur link public username wala hona chahiye."
             )
         return chat.id
     try:
@@ -78,7 +75,6 @@ async def resolve_chat_id(link_or_id: str) -> int:
 
 
 async def download_audio(message: Message) -> str:
-    """Reply kiye gaye media ko download karta hai."""
     if not message.reply_to_message:
         raise ValueError("Kripya kisi audio file par reply karke `/play` command dein.")
     media = message.reply_to_message
@@ -98,14 +94,13 @@ def cleanup_file(chat_id: int):
             pass
 
 
-# ---------- Command Handlers ----------
+# ---------- Commands ----------
 @bot.on_message(filters.command("start") & filters.private)
 async def start_handler(client: Client, message: Message):
     await message.reply_text(
         "👋 **VC Player Bot**\n\n"
-        "Main aapke group/channel ke voice chat mein audio play kar sakta hoon.\n\n"
         "**Commands:**\n"
-        "• `/play <chat_link>` – kisi audio file par reply karke\n"
+        "• `/play <chat_link>` – audio file par reply karke\n"
         "• `/play <chat_link> <audio_url>` – direct URL se\n"
         "• `/stop <chat_link>` – audio band karke VC leave\n\n"
         "**Note:**\n"
@@ -136,7 +131,6 @@ async def play_handler(client: Client, message: Message):
         await message.reply_text(f"❌ {e}")
         return
 
-    audio_source = None
     if audio_url:
         audio_source = audio_url
     else:
@@ -153,9 +147,7 @@ async def play_handler(client: Client, message: Message):
     await message.reply_text("⏳ VC join kar raha hoon aur audio play kar raha hoon...")
 
     try:
-        # Purani file cleanup (agar same chat mein pehle se chal raha tha)
         cleanup_file(chat_id)
-
         await call.play(chat_id, MediaStream(audio_source))
         playing_files[chat_id] = audio_source
         await message.reply_text("✅ Audio play ho raha hai!")
@@ -175,7 +167,6 @@ async def stop_handler(client: Client, message: Message):
     if len(args) < 2:
         await message.reply_text("Usage: `/stop <chat_link>`")
         return
-
     try:
         chat_id = await resolve_chat_id(args[1])
         await call.leave_call(chat_id)
@@ -185,7 +176,7 @@ async def stop_handler(client: Client, message: Message):
         await message.reply_text(f"❌ Error: {e}")
 
 
-# ---------- Auto Leave when stream ends ----------
+# ---------- Auto Leave on Stream End ----------
 @call.on_update(call_filters.stream_end())
 async def stream_end_handler(client, update: Update):
     try:
@@ -200,13 +191,12 @@ async def stream_end_handler(client, update: Update):
         pass
 
 
-# ---------- Health Check (Render.com ke liye) ----------
+# ---------- Health Check (Render ke liye zaroori) ----------
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"OK")
-
     def log_message(self, *args):
         pass
 
@@ -235,7 +225,6 @@ async def main():
 
     threading.Thread(target=run_health_server, daemon=True).start()
 
-    # Idle forever
     await asyncio.Event().wait()
 
 
