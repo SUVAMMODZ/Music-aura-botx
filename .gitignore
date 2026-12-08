@@ -1,30 +1,14 @@
-# Environment
 .env
 *.env
-
-# Python
 __pycache__/
 *.py[cod]
-*.egg-info/
 venv/
 env/
-.venv/
-
-# Pyrogram session files
 *.session
 *.session-journal
-
-# Downloads
 downloads/
 *.mp3
 *.m4a
 *.ogg
-*.opus
-
-# OS
 .DS_Store
-Thumbs.db
-
-# IDE
 .vscode/
-.idea/
